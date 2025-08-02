@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <title>Test API JWT</title>
+</head>
+<body>
+    <button id="testApi">Tester API protégée</button>
+    <pre id="result"></pre>
+
+    <script>
+        const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzU0MDA4NzAzLCJpYXQiOjE3NTM5MjIzMDMsImp0aSI6ImM4NDY2YzMwZmJkYTRlNzhhZDE5OWFmYTg1ZDg5OWNlIiwidXNlcl9pZCI6IjEifQ.XH4cXO01njfIoLTcMV0HJ6Pe9aNfGSBoGc8Dcn3i5BA";//ce par ton token JWT valide
+
+        document.getElementById('testApi').addEventListener('click', () => {
+            fetch('http://127.0.0.1:8000/api/auth/users/me/', {
+                method: 'GET',
+                headers: {
+                    'Authorization': 'JWT ' + token,
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+            })
+            .catch(err => {
+                document.getElementById('result').textContent = 'Erreur: ' + err.message;
+            });
+        });
+    </script>
+</body>
+</html>

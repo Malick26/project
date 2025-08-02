@@ -1,0 +1,23 @@
+# Environnement virtuel Python backend\myenv/ 
+backend/myenv/
+# Node modules frontend\node_modules/ 
+frontend\node_modules/
+# Fichiers Python compil‚s 
+*.pyc 
+__pycache__/ 
+# Fichiers SQLite (DB locales) 
+*.sqlite3 
+# Logs 
+*.log 
+# Fichiers d'environnement 
+*.env 
+# Dossiers IDE 
+.vscode/ 
+.idea/ 
+# Fichiers Django migr‚s 
+*/migrations/*.pyc 
+*/migrations/*.py 
+# Static files collect‚s 
+staticfiles/ 
+# Media upload‚s 
+media/ 

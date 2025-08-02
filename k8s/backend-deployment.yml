@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      initContainers:
+        - name: migrate
+          image: malick26/project-backend:latest
+          command: ["python", "manage.py", "migrate"]
+          env:
+            - name: DB_NAME
+              value: gestion_stock
+            - name: DB_USER
+              value: postgres
+            - name: DB_PASSWORD
+              value: passer
+            - name: DB_HOST
+              value: postgres-service
+            - name: DB_PORT
+              value: "5432"
+      containers:
+        - name: backend
+          image: malick26/project-backend:latest
+          imagePullPolicy: Always
+          env:
+            - name: DB_NAME
+              value: gestion_stock
+            - name: DB_USER
+              value: postgres
+            - name: DB_PASSWORD
+              value: passer
+            - name: DB_HOST
+              value: postgres-service
+            - name: DB_PORT
+              value: "5432"
+          ports:
+            - containerPort: 8000
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+spec:
+  selector:
+    app: backend
+  type: NodePort
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+      nodePort: 30081

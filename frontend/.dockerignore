@@ -1,0 +1,12 @@
+# Dossiers à ignorer
+node_modules
+build
+dist
+.cache
+coverage
+.git/
+.gitignore
+Dockerfile
+docker-compose.yml
+*.log
+.env

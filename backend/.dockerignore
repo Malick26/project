@@ -1,0 +1,19 @@
+# Dossiers à ignorer
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+env/
+venv/
+myenv/
+.mypy_cache/
+.idea/
+.vscode/
+.git/
+.gitignore
+Dockerfile
+docker-compose.yml
+*.log
+media/
+staticfiles/
