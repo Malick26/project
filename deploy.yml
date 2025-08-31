@@ -1,0 +1,160 @@
+---
+- name: "Automatisation complete : Docker + Kubernetes + Jenkins + Deploiement App"
+  hosts: all
+  become: yes
+  vars:
+    kubernetes_version: "1.27.3-00"
+    jenkins_repo_key_url: https://pkg.jenkins.io/debian-stable/jenkins.io.key
+    jenkins_repo: "deb https://pkg.jenkins.io/debian-stable binary/"
+    manifests_src: "./k8s/"
+    manifests_dest: "/tmp/k8s/"
+
+  tasks:
+
+    - name: Mise à jour apt et installation prérequis
+      apt:
+        update_cache: yes
+        name:
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - software-properties-common
+          - gnupg
+          - lsb-release
+        state: present
+
+    # ---- Docker Installation ----
+    - name: Ajouter clé GPG Docker
+      apt_key:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        state: present
+
+    - name: Ajouter repo Docker stable
+      apt_repository:
+        repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+        state: present
+
+    - name: Installer Docker Engine
+      apt:
+        name: docker-ce
+        state: latest
+        update_cache: yes
+
+    - name: Démarrer et activer Docker
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    # ---- Kubernetes Installation ----
+    - name: Ajouter clé GPG Kubernetes
+      apt_key:
+        url: https://packages.cloud.google.com/apt/doc/apt-key.gpg
+        state: present
+
+    - name: Ajouter repo Kubernetes
+      apt_repository:
+        repo: "deb https://apt.kubernetes.io/ kubernetes-xenial main"
+        state: present
+
+    - name: Installer kubelet, kubeadm et kubectl
+      apt:
+        name:
+          - kubelet={{ kubernetes_version }}
+          - kubeadm={{ kubernetes_version }}
+          - kubectl={{ kubernetes_version }}
+        state: present
+        update_cache: yes
+
+    - name: Verrouiller les versions kube*
+      apt:
+        name:
+          - kubelet
+          - kubeadm
+          - kubectl
+        state: present
+        update_cache: yes
+        allow_unauthenticated: yes
+        force: yes
+
+    - name: Démarrer et activer kubelet
+      service:
+        name: kubelet
+        state: started
+        enabled: yes
+
+    # ---- Désactiver swap (obligatoire pour Kubernetes) ----
+    - name: Désactiver swap (temporaire)
+      command: swapoff -a
+
+    - name: Désactiver swap (persistant)
+      replace:
+        path: /etc/fstab
+        regexp: '^(.*swap.*)$'
+        replace: '# \1'
+
+    # ---- Initialiser le cluster Kubernetes ----
+    - name: Initialiser Kubernetes (si pas déjà fait)
+      command: kubeadm init --pod-network-cidr=10.244.0.0/16
+      args:
+        creates: /etc/kubernetes/admin.conf
+
+    - name: Configurer kubectl pour user ubuntu
+      become_user: "{{ ansible_user }}"
+      shell: |
+        mkdir -p $HOME/.kube
+        sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+        sudo chown $(id -u):$(id -g) $HOME/.kube/config
+      args:
+        executable: /bin/bash
+
+    # ---- Installer le réseau Pod (Flannel) ----
+    - name: Appliquer Flannel CNI
+      become_user: "{{ ansible_user }}"
+      shell: kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml
+      args:
+        executable: /bin/bash
+
+    # ---- Installation Jenkins ----
+    - name: Ajouter clé GPG Jenkins
+      apt_key:
+        url: "{{ jenkins_repo_key_url }}"
+        state: present
+
+    - name: Ajouter repo Jenkins
+      apt_repository:
+        repo: "{{ jenkins_repo }}"
+        state: present
+
+    - name: Installer Jenkins
+      apt:
+        name: jenkins
+        state: present
+        update_cache: yes
+
+    - name: Démarrer et activer Jenkins
+      service:
+        name: jenkins
+        state: started
+        enabled: yes
+
+    # ---- Copier manifests Kubernetes ----
+    - name: Copier dossiers manifests Kubernetes
+      copy:
+        src: "{{ manifests_src }}"
+        dest: "{{ manifests_dest }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: '0755'
+
+    # ---- Déployer l'application via kubectl apply ----
+    - name: Déployer application Kubernetes
+      become_user: "{{ ansible_user }}"
+      shell: kubectl apply -f {{ manifests_dest }}
+      args:
+        executable: /bin/bash
+      register: deploy_output
+
+    - name: Afficher le résultat du déploiement
+      debug:
+        var: deploy_output.stdout_lines

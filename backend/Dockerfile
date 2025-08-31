@@ -11,8 +11,8 @@ WORKDIR /app
 COPY requirements.txt /app/
 
 # 4. Installer les dépendances
-RUN pip install --no-cache-dir -r requirements.txt
-
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip install flake8
 # 5. Copier tout le projet
 COPY . /app/
 
